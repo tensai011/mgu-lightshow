@@ -1,0 +1,54 @@
+# Light Show for iDrive 8 (and iDrive 7)
+
+A standalone MGU app that flashes the car's own outside lights, for meets and videos. It installs with
+[MGU Store](https://github.com/robertnisipeanu/mgu-store) as a repo tree source.
+
+![Lights](docs/lights.png)
+![Light music](docs/light-music.png)
+
+| App | id | Version |
+|---|---|---|
+| Light Show | `sheyar_lightshow` | 1.0.0 |
+
+- **Lights**: Police, Strobe, In turn, Slow hazard, a 15 s Light show, Aeroplane, Stealth (FLM01 / FLE LED
+  headlights dark while parked), Test lights and Find hazards.
+- **Light music**: six 16-step shows over every outside light plus hazards, played to a tempo (BPM or tap along).
+  Fill one from the built-in effects or draw your own. Saved on the head unit.
+
+## Safety
+- **Private property only.** Off until you switch on *Settings → Light show*, and only while the car is parked
+  (speed under 1 km/h; no speed read yet means nothing runs).
+- At most 30 s a press, then a rest, and at most 2 minutes of flashing in any 10 (both adjustable in Settings).
+- Every flash is the car's own light function, switched off by the car itself, so nothing stays on if the app stops.
+- Every diagnostic request goes through `qm_guard.js`: reading services plus exactly the light writes listed in
+  `qm_lights.js` (`LIGHT_WRITES`). No coding, flashing or memory writes.
+- Stop all (from any kit app) stops a running show at once.
+- Nothing is sent while the car is locked and asleep (the kit's sleep guard).
+
+## Install (car)
+1. The car needs root access and MGU Store installed.
+2. Put this folder in a GitHub repository (or on a USB stick as a plain checkout).
+3. In the Store: **Settings → Add source** → the repository, follow `main`. Install **Light Show**, restart the
+   head unit when asked.
+
+The head unit builds the app itself (`mgu-repo.json` → `kit/tools/build.py`) with the oap-sdk taken from a donor app
+already on the car. No BMW SDK or firmware file is in this repository.
+
+## Build and preview on a PC
+Python 3 and Node.js, no car needed:
+```
+python3 kit/tools/build.py --preview-only sheyar_lightshow
+node kit/tools/preview.js dist/sheyar_lightshow preview/out wait=3 render --set lightsEnable=true
+node kit/tools/preview.js dist/sheyar_lightshow preview/out wait=2 BTN_PAGE wait=1 render
+```
+
+## Where the code comes from
+- `apps/sheyar_lightshow/main.js`, `app.json`, `icon.png`: new, the app shell (two pages, parked check, Stop all).
+- `qm_lights.js`, `qm_music.js`, `qm_guard.js`: copied unchanged from Queensland Motorsport's `apps/qm_motorsport`
+  ([qm-apps](https://github.com/schnimo/qm-apps), MIT).
+- `strobe.js`, `lamps.js`, `presets.js`: the MGU App Kit's Ambient config strobe, as vendored by qm-apps (MIT). Light
+  sequences from Exterior Lights by Paget96 and Light Show by NamelsMissing (MIT).
+- `kit/`: the MGU App Kit (cauliflowermossgrape/idrive7-apps, MIT, see `kit/LICENSE`, `kit/UPSTREAM.md`), copied
+  unchanged from qm-apps.
+
+MIT licence, see `LICENSE`. Not made or endorsed by BMW. Use at your own risk.
