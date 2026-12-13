@@ -27,8 +27,9 @@ A standalone MGU app that flashes the car's own outside lights, for meets and vi
 
 ## Install (car)
 1. The car needs root access and MGU Store installed.
-2. Put this folder in a GitHub repository (or on a USB stick as a plain checkout).
-3. In the Store: **Settings → Add source** → the repository, follow `main`. Install **Light Show**, restart the
+2. In the Store: **Settings → Add source** → enter `tensai011/mgu-lightshow`, follow `main` (the repository is
+   private: the Store needs a GitHub token for it, or make the repository public).
+3. Install **Light Show**, restart the
    head unit when asked.
 
 The head unit builds the app itself (`mgu-repo.json` → `kit/tools/build.py`) with the oap-sdk taken from a donor app
