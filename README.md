@@ -1,6 +1,8 @@
-# Light Show for iDrive 8 (and iDrive 7)
+# Light Show by MS Performance, for iDrive 8 (and iDrive 7)
 
-A standalone MGU app that flashes the car's own outside lights, for meets and videos. It installs with
+![MS Performance](docs/ms-performance.png)
+
+Made by **MS Performance**. A standalone MGU app that flashes the car's own outside lights, for meets and videos. It installs with
 [MGU Store](https://github.com/robertnisipeanu/mgu-store) as a repo tree source.
 
 ![Lights](docs/lights.png)
@@ -44,7 +46,7 @@ node kit/tools/preview.js dist/sheyar_lightshow preview/out wait=2 BTN_PAGE wait
 ```
 
 ## Where the code comes from
-- `apps/sheyar_lightshow/main.js`, `app.json`, `icon.png`: new, the app shell (two pages, parked check, Stop all).
+- `apps/sheyar_lightshow/main.js`, `app.json`, `icon.png`: new, by MS Performance: the app shell (two pages, parked check, Stop all).
 - `qm_lights.js`, `qm_music.js`, `qm_guard.js`: copied unchanged from Queensland Motorsport's `apps/qm_motorsport`
   ([qm-apps](https://github.com/schnimo/qm-apps), MIT).
 - `strobe.js`, `lamps.js`, `presets.js`: the MGU App Kit's Ambient config strobe, as vendored by qm-apps (MIT). Light
@@ -52,4 +54,4 @@ node kit/tools/preview.js dist/sheyar_lightshow preview/out wait=2 BTN_PAGE wait
 - `kit/`: the MGU App Kit (cauliflowermossgrape/idrive7-apps, MIT, see `kit/LICENSE`, `kit/UPSTREAM.md`), copied
   unchanged from qm-apps.
 
-MIT licence, see `LICENSE`. Not made or endorsed by BMW. Use at your own risk.
+MIT licence, see `LICENSE`. The MS Performance name and logo (`icon.png`, `docs/ms-performance.png`) are not covered by it. Not made or endorsed by BMW. Use at your own risk.

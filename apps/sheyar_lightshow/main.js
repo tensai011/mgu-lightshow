@@ -1,7 +1,7 @@
 'use strict';
 /**
  * Light Show - the car's own outside lights flashed for meets and videos (Police, Strobe, In turn, Slow hazard,
- * Light show, Aeroplane, Stealth) and Light Music (your own 16-step shows played to a tempo).
+ * Light show, Aeroplane, Stealth) and Light Music (your own 16-step shows played to a tempo). By MS Performance.
  * FOR PRIVATE PROPERTY ONLY: off until switched on in Settings, and only while parked.
  *
  * A standalone app made from the LIGHTS and LIGHT MUSIC tabs of Queensland Motorsport (qm-apps, MIT). These files
@@ -35,7 +35,7 @@ mgu.run({
             if (lights.enabled() && !(lights.lamps && lights.lamps.kind) && !lights.finding) lights.ensure();
             const lay = { bottom: G.pageBottom(cv) };
             if (page === 1) QMMusic.drawMusic(cv, t, G, music, lay); else QMLights.drawLights(cv, t, G, lights, lay);
-            G.frame(cv, t, PAGES, page);
+            G.frame(cv, t, PAGES, page, [{ text: 'MS Performance', color: '#f4f0e6' }]);
             await ui.image('MAIN_GFX', cv);
         }
         const go = (i) => { page = i; return render(); };
