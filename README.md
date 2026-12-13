@@ -10,10 +10,10 @@ Made by **MS Performance**. A standalone MGU app that flashes the car's own outs
 
 | App | id | Version |
 |---|---|---|
-| Light Show | `sheyar_lightshow` | 1.0.0 |
+| Light Show | `sheyar_lightshow` | 1.1.0 |
 
-- **Lights**: Police, Strobe, In turn, Slow hazard, a 15 s Light show, Aeroplane, Stealth (FLM01 / FLE LED
-  headlights dark while parked), Test lights and Find hazards.
+- **Lights**: Police, Strobe, In turn, Slow hazard, a 15 s Light show, Aeroplane, Stealth (LED headlights dark while
+  parked: FLM01 / FLE, and since 1.1.0 FLM02 as on a G20, experimental), Test lights and Find hazards.
 - **Light music**: six 16-step shows over every outside light plus hazards, played to a tempo (BPM or tap along).
   Fill one from the built-in effects or draw your own. Saved on the head unit.
 
@@ -26,6 +26,13 @@ Made by **MS Performance**. A standalone MGU app that flashes the car's own outs
   `qm_lights.js` (`LIGHT_WRITES`). No coding, flashing or memory writes.
 - Stop all (from any kit app) stops a running show at once.
 - Nothing is sent while the car is locked and asleep (the kit's sleep guard).
+
+## Stealth on FLM02 headlights (1.1.0, experimental)
+FLM02 units (G20 and similar) take one channel a request and give it back by themselves after the time asked. Stealth
+darkens only the channels lit at the start, asks 20 s a write and renews before that runs out; a unit that refuses 20 s
+gets 2 s writes renewed all the time (it may flicker). On Stop, Stop all, leaving park or the time limit, each channel is
+written back to its own level for 1 s and the session is left, so the headlights are the car's again. Not yet tried on a
+car. Self-check without a car: `node tests/stealth_flm2.js`.
 
 ## Install (car)
 1. The car needs root access and MGU Store installed.

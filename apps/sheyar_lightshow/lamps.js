@@ -1,5 +1,7 @@
 'use strict';
 /**
+ * (MS Performance, Light Show 1.1.0: Stealth on FLM02 headlights added, see _darkEach; the rest unchanged from qm-apps.)
+ *
  * lamps.js - Ambient config's strobe.js with two more runs on the same documented requests (from Exterior Lights by
  * Paget96, PR #254): your own light sequence, and Stealth (behind its own setting). Nothing here writes coding; every request is one strobe.js
  * already sends, and every run gives the lamps back the way strobe.js does.
@@ -25,6 +27,9 @@ const { Strobe, HEAD, F, SIDES, flashTicks, MAX_MS } = require('./strobe');
 const STEALTH_MS = 10 * 60000;      // at most this long a press
 const KEEP_MS = 2000;
 const STEP_MS = 200;
+// FLM02 (a G20's LED headlights): each dark channel is asked for these seconds a write, then renewed before they run
+// out; the unit gives a channel back by itself when its time is up. 2 s (strobe.js's own) if the unit refuses longer.
+const FLM2_HOLDS = [20, 2];
 const PLAY_MS = MAX_MS;             // one press: at most 30 s, as the strobe
 const FNS = ['high', 'cornL', 'cornR', 'fog', 'indL', 'indR', 'parkL', 'parkR', 'brake', 'reverse', 'rearFog'];
 
@@ -121,6 +126,22 @@ class Lamps extends Strobe {
         }
     }
 
+    /**
+     * FLM02: every channel lit in before (per side) set dark (or back to its PWM with back) for secs, one request each
+     * (31 01 A54B <channel> <PWM %> <seconds>, the request strobe.js sends). true, or why not ('NRC xx' / 'no answer').
+     */
+    async _darkEach(before, secs, back) {
+        for (const a of this.sides) {
+            const ch = before[a] || [];
+            for (let i = 0; i < ch.length; i++) {
+                if (!(ch[i].pwm > 0 && ch[i].cur > 0)) continue;
+                const r = await this._ask(a, 0x31, [0x01, 0xA5, 0x4B, i + 1, back ? Math.min(ch[i].pwm, 100) : 0, secs]);
+                if (!r || r[0] !== 0x71) return r ? 'NRC ' + ('0' + (r[2] || 0).toString(16).toUpperCase()).slice(-2) : 'no answer';
+            }
+        }
+        return true;
+    }
+
     /** The headlight units dark until stop, o.ms (at most STEALTH_MS) or allowed() saying no. */
     stealth(o) { return this._held(() => this._stealth(o || {})); }
     async _stealth(o) {
@@ -139,14 +160,32 @@ class Lamps extends Strobe {
                 before[a] = await this._channels(a);
                 if (!before[a]) { end = ['Stealth: no channel reading from the headlight ' + a.toString(16).toUpperCase(), 'warn']; return; }
             }
-            for (const a of this.sides) {
+            const each = this.headKind === 'flm2';
+            let secs = 0, darkAt = 0;
+            if (each) {
+                // only the channels lit now (fewer requests a round); none lit: nothing to make dark
+                if (!this.sides.some((a) => before[a].some((c) => c.pwm > 0 && c.cur > 0))) { end = ['Stealth: no headlight channel is lit now', 'warn']; return; }
+                for (const h of FLM2_HOLDS) {
+                    const r = await this._darkEach(before, h);
+                    if (r === true) { secs = h; break; }
+                    if (h === FLM2_HOLDS[FLM2_HOLDS.length - 1]) { end = ['Stealth stopped: refused (' + r + ')', 'warn']; return; }
+                    this.log.info('lamps: FLM02 refused a ' + h + ' s hold (' + r + '), trying ' + FLM2_HOLDS[FLM2_HOLDS.indexOf(h) + 1] + ' s');
+                }
+                darkAt = this.now();
+                this.log.info('lamps: FLM02 stealth, ' + secs + ' s a write');
+            } else for (const a of this.sides) {
                 const r = await this._setChannels(a, before[a].map(() => ({ cur: 0, pwm: 0 })));
                 if (r !== true) { end = ['Stealth stopped: refused (' + r + ')', 'warn']; return; }
             }
             dark = true;
-            this._say('Stealth on: headlights dark');
+            this._say('Stealth on: headlights dark' + (secs === 2 ? ' (2 s holds: may flicker)' : ''));
             const t = { keep: this.now() };
             while (!this._stop) {
+                if (each && this.now() - darkAt > secs * 1000 - 1500) {
+                    const r = await this._darkEach(before, secs);
+                    if (r !== true) { end = ['Stealth stopped: refused (' + r + ')', 'warn']; break; }
+                    darkAt = this.now(); t.keep = darkAt;
+                }
                 const stopWhy = this.allowed(this.running);
                 if (stopWhy) { end = ['Stealth stopped: ' + stopWhy, 'warn']; break; }
                 if (this.now() - t0 > ms) { end = ['Stealth done (' + Math.round(ms / 60000) + ' min)', 'dim']; break; }
@@ -155,7 +194,9 @@ class Lamps extends Strobe {
             }
             if (!end) end = ['Stealth stopped', 'dim'];
         } finally {
-            if (dark) for (const a of this.sides) if (before[a]) await this._setChannels(a, before[a]);
+            // (FLM02: each dark channel back at its own PWM for 1 s, then it is the car's again)
+            if (dark && this.headKind === 'flm2') await this._darkEach(before, 1, true);
+            else if (dark) for (const a of this.sides) if (before[a]) await this._setChannels(a, before[a]);
             await this._sessions(0x01);
             this.running = null;
             this.kind = keep.kind; this.sides = keep.sides;
@@ -165,10 +206,10 @@ class Lamps extends Strobe {
     }
 }
 
+
 /** Why Stealth cannot run on this car (null: it can). */
 function stealthWhy(l) {
     if (!l || !l.headKind) return 'no headlight unit answered (Stealth needs LED headlights with their own unit)';
-    if (l.headKind === 'flm2') return 'FLM02 headlights give a channel back after 2 s and take one channel a request, so they cannot be held dark';
     return null;
 }
 /** Why a sequence cannot play on this car (null: it can). */

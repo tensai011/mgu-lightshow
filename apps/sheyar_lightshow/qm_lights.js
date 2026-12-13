@@ -1,5 +1,6 @@
 'use strict';
 /**
+ * (MS Performance, Light Show 1.1.0: Stealth offered on FLM02 headlights too, the head unit kind on the status line.)
  * qm_lights.js - the Queensland Motorsport LIGHTS page: the car's own outside lights flashed for meets and videos.
  * FOR PRIVATE PROPERTY ONLY: hidden behind its setting (lightsEnable, off by default) and only while parked.
  *
@@ -223,7 +224,7 @@ class Lights {
         const i = Math.floor(this.lamps.beat / 3);
         return FN_NAME[FNS[i]] + '  (' + (i + 1) + ' of ' + FNS.length + ')';
     }
-    stealthOk() { return !!(this.lamps && (this.lamps.headKind === 'flm' || this.lamps.headKind === 'fle')); }
+    stealthOk() { return !!(this.lamps && ['flm', 'fle', 'flm2'].indexOf(this.lamps.headKind) >= 0); }     // (MS Performance 1.1.0: FLM02 too)
 }
 
 /* ---------------- the page ---------------- */
@@ -262,7 +263,7 @@ function drawLights(cv, t, G, L, lay) {
     else if (run) { state = (run === 'show' ? 'Light show' : run === 'stealth' ? 'Stealth' : run === 'sequence' ? 'Sequence' : 'Strobe') + ' running'; sc = GREEN; }
     else if (why) { state = 'Ready when ' + why.replace('only while parked', 'parked'); sc = ORANGE; }
     else if (rest) { state = 'Lights ' + rest; sc = ORANGE; }
-    else { state = 'Ready · ' + (L.lamps.kindName || L.lamps.kind); sc = GREEN; }
+    else { state = 'Ready · ' + (L.lamps.kindName || L.lamps.kind) + (L.lamps.headKind ? ' · headlights ' + L.lamps.headKind.toUpperCase() : ''); sc = GREEN; }
     cv.fillRect(lx + 26, bot - 92, lw - 52, 2, '#26292f');
     cv.circle(lx + 36, bot - 58, 7, sc);
     let st1 = state; while (st1.length > 8 && cv.textWidth(st1, 16, { font: 'bold' }) > lw - 78) st1 = st1.slice(0, -4) + '...';
@@ -292,7 +293,7 @@ function drawLights(cv, t, G, L, lay) {
     button(cv, rx + 24 + bw2 + 18, by2, bw2, bh, 'AEROPLANE', can && !run && fnOk ? '#1e2126' : '#17191c', can && !run && fnOk ? CREAM : '#4a4e55', fnOk ? go('plane', () => L.aeroplane()) : null, 'lt.plane', 22);
     const st = L.stealthOk();
     button(cv, rx + 24 + 2 * (bw2 + 18), by2, bw2, bh, 'STEALTH', can && !run && st ? '#1e2126' : '#17191c', can && !run && st ? CREAM : '#4a4e55', st ? go('stealth', () => L.stealth()) : null, 'lt.stealth', 22);
-    if (L.lamps && L.lamps.kind && !st) cv.text('Stealth needs FLM01 / FLE LED headlights', rx + 24 + 2 * (bw2 + 18) + bw2 / 2, by2 + bh + 22, 13, DIM, { align: 'center' });
+    if (L.lamps && L.lamps.kind && !st) cv.text('Stealth needs LED headlights with their own unit (none answered)', rx + 24 + 2 * (bw2 + 18) + bw2 / 2, by2 + bh + 22, 13, DIM, { align: 'center' });
     if (L.lamps && L.lamps.kind && !fnOk) cv.text('Aeroplane / slow hazard need the body controller\'s light functions', rx + 24 + bw2 + 18 + bw2 / 2, by2 + bh + 22, 13, DIM, { align: 'center' });
     // STOP, always there while something runs
     const sy = bot - 100;
